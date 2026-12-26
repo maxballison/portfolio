@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<title>6 months</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--ink:#f6f6f5;--quiet:#a3a3a0}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#000;color:var(--ink);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+/* The heading sits exactly where the film's own title card appears, at the same size. */
+#gate{position:fixed;inset:0;display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;padding:0 24px;transition:opacity .7s}
+#gate.gone{opacity:0;pointer-events:none}
+h1{grid-row:2;margin:0;font-size:clamp(34px,4.69vw,min(8.33vh,120px));font-weight:500;line-height:1.2;letter-spacing:0}
+form{grid-row:3;width:min(100%,560px);margin-top:clamp(28px,5vh,52px);text-align:center}
+.line{display:flex;align-items:baseline;border-bottom:1px solid #6b6b69}
+.line:focus-within{border-color:var(--ink)}
+input{flex:1;min-width:0;padding:10px 0;border:0;border-radius:0;outline:0;background:none;color:var(--ink);font:400 18px/1.4 inherit;font-family:inherit;caret-color:var(--ink)}
+input::placeholder{color:var(--quiet);opacity:1}
+button{padding:10px 0 10px 18px;border:0;background:none;color:var(--ink);font:500 18px/1.4 inherit;font-family:inherit;cursor:pointer}
+button:disabled{color:var(--quiet);cursor:default}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+#say{min-height:3em;margin:16px 0 0;color:var(--quiet);font-size:15px;line-height:1.5}
+#start{position:fixed;inset:0;margin:auto;width:max-content;height:max-content;padding:14px 22px;font-size:22px;z-index:2}
+video{position:fixed;inset:0;width:100%;height:100%;background:#000;object-fit:contain;outline:0}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#gate{transition:none}}
+</style>
+</head>
+<body>
+<video id="film" playsinline controls preload="none" aria-label="Film" hidden></video>
+<main id="gate">
+<h1>6 months</h1>
+<form id="form" autocomplete="off">
+<div class="line">
+<input id="pass" type="text" placeholder="Password" aria-label="Password" aria-describedby="say" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" required>
+<button id="go">Watch</button>
+</div>
+<p id="say" role="status"></p>
+</form>
+</main>
+<button id="start" hidden>Play</button>
+<noscript><p style="position:fixed;bottom:24px;width:100%;text-align:center">Turn on JavaScript to watch.</p></noscript>
+<script src="hls.js"></script>
+<script>
+'use strict';
+// Encryption in the browser only works on a secure page.
+if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace('https:'+location.href.slice(5));
+const $=id=>document.getElementById(id),video=$('film'),say=t=>$('say').textContent=t;
+const base=new URL('.',location.href);
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const get=async(name,how)=>{const r=await fetch(new URL(name,base));if(!r.ok)throw Error('load');return r[how]()};
+// Capitals, spaces and punctuation don't count, so it can be typed as a sentence.
+const plain=s=>s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
+let lock;
+async function open(text){
+ lock=lock||await get('lock.json','json');
+ const from=await crypto.subtle.importKey('raw',new TextEncoder().encode(plain(text)),'PBKDF2',false,['deriveKey']);
+ const outer=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes(lock.salt),iterations:lock.rounds},from,{name:'AES-GCM',length:256},false,['decrypt']);
+ try{return await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(lock.iv)},outer,bytes(lock.key))}
+ catch(e){return null}
+}
+function stream(key){
+ // Hand the player the unlocked key when it asks for "film.key", which doesn't exist on the server.
+ class Loader extends Hls.DefaultConfig.loader{
+  load(context,config,callbacks){
+   if(!context.url.endsWith('/film.key'))return super.load(context,config,callbacks);
+   setTimeout(()=>callbacks.onSuccess({url:context.url,data:key.slice(0),code:200},this.stats,context,null));
+  }
+ }
+ const hls=new Hls({loader:Loader,maxBufferLength:45,maxMaxBufferLength:90,backBufferLength:30});
+ let mended=0;
+ hls.on(Hls.Events.ERROR,(e,d)=>{
+  if(!d.fatal)return;
+  if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&mended++<3)return hls.recoverMediaError();
+  if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&mended++<5)return setTimeout(()=>hls.startLoad(),1500);
+  hls.destroy();back('The film stopped loading. Check your connection and try again.');
+ });
+ video.disableRemotePlayback=true;
+ hls.loadSource(new URL('film.m3u8',base).href);hls.attachMedia(video);
+ return new Promise(done=>hls.once(Hls.Events.MANIFEST_PARSED,done));
+}
+async function whole(key){
+ // Older browsers can't stream encrypted pieces, so unlock all of them first.
+ const list=(await get('film.m3u8','text')).split('\n').filter(l=>/\.bin$/.test(l));
+ const aes=await crypto.subtle.importKey('raw',key,'AES-CBC',false,['decrypt']),parts=[await get('init.mp4','arrayBuffer')];
+ for(let i=0;i<list.length;i++){
+  const iv=new Uint8Array(16);new DataView(iv.buffer).setUint32(12,i);
+  parts.push(new Blob([await crypto.subtle.decrypt({name:'AES-CBC',iv},aes,await get(list[i],'arrayBuffer'))]));
+  say('Loading '+Math.round((i+1)/list.length*100)+'%');
+ }
+ video.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
+}
+function back(text){video.hidden=true;$('start').hidden=true;$('gate').classList.remove('gone');$('go').disabled=$('pass').disabled=false;say(text)}
+async function play(){
+ $('start').hidden=true;
+ try{await video.play()}catch(e){if(e.name==='NotAllowedError')$('start').hidden=false}
+ video.focus();
+}
+$('start').onclick=play;
+$('form').onsubmit=async e=>{
+ e.preventDefault();
+ video.load(); // lets phones start the sound after the film unlocks
+ $('go').disabled=true;say('');
+ try{
+  if(!window.crypto||!crypto.subtle)throw Error('old');
+  const key=await open($('pass').value);
+  if(!key){$('go').disabled=false;$('pass').select();return say('That password doesn’t match. Capitals, spaces and punctuation don’t matter.')}
+  $('pass').disabled=true;$('pass').blur();
+  if(window.Hls&&Hls.isSupported())await stream(key);else await whole(key);
+  $('pass').value='';say('');video.hidden=false;$('gate').classList.add('gone');
+  play();
+ }catch(x){back(x.message==='old'?'This browser is too old to open the film. Try another one.':'The film didn’t load. Check your connection and try again.')}
+};
+</script>
+</body>
+</html>
