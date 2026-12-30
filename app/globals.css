@@ -1,257 +1,273 @@
 @import "tailwindcss";
 
-/* ============================================================
-   THEME: Windows-9x light theme. 98.css provides the chrome
-   (windows, title bars, buttons, inputs, scrollbars, MS Sans).
-   Custom layer: teal desktop, Winamp-style LCD insets, taskbar,
-   desktop icons.
-   ============================================================ */
-
 :root {
-  /* Desktop */
-  --desktop: #008080;          /* the teal */
+  --desktop: #008080;
   --silver: #c0c0c0;
-
-  /* LCD (Winamp display) - intentionally dark inside light chrome */
-  --lcd: #131a30;
-  --lcd-deep: #0d1222;
   --lcd-text: #a3b4ea;
-  --lcd-text-dim: #55628f;
-  --lcd-grid: #1b2342;
-
-  /* Accents */
-  --amber: #e0862f;            /* current-track highlight inside LCD */
-  --spec-lo: #4fae62;          /* spectrum bottom segments */
-  --spec-hi: #d9c04a;          /* spectrum top segments */
   --titlebar-navy: #000080;
+  --titlebar-blue: #1084d0;
+  --system-font: "Pixelated MS Sans Serif", Arial, sans-serif;
+  --bezel: inset 1px 1px #808080, inset -1px -1px white, inset 2px 2px #151515, inset -2px -2px #ddd;
+  --key: inset -1px -1px #0a0a0a, inset 1px 1px white, inset -2px -2px #858585, inset 2px 2px #ddd;
+  --gap: clamp(18px, 2vw, 28px);
 }
 
-@theme inline {
-  --color-desktop: var(--desktop);
-  --color-silver: var(--silver);
-  --color-lcd: var(--lcd);
-  --color-lcd-deep: var(--lcd-deep);
-  --color-lcd-text: var(--lcd-text);
-  --color-lcd-text-dim: var(--lcd-text-dim);
-  --color-lcd-grid: var(--lcd-grid);
-  --color-amber: var(--amber);
-  --font-pixel: var(--font-vt323);
-}
-
-html {
-  color-scheme: light;
-  scroll-behavior: smooth;
-}
-
-/* Keep anchored sections clear of the viewport edge */
-section[id],
-div[id] {
-  scroll-margin-top: 1.5rem;
-}
-
+html { color-scheme: light; scroll-behavior: smooth; scroll-padding-bottom: 64px; }
 body {
   background: var(--desktop);
-  /* Subtle dither texture, like a cheap CRT showing teal */
-  background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1px);
-  background-size: 4px 4px;
+  margin: 0;
+  color: #000;
+  font-family: var(--system-font);
+  -webkit-font-smoothing: none;
 }
-
-/* 98.css sets 11px MS Sans on body; give long-form copy a touch more air */
-.window-body p {
-  line-height: 1.5;
+section[id], div[id], article[id] { scroll-margin-top: 22px; }
+button:not(:disabled), a { cursor: pointer; }
+a, a:visited { color: #081c5c; text-underline-offset: 2px; }
+a:hover { color: #103678; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+article[tabindex]:focus-visible, .media-item:focus-visible {
+  outline: 2px dotted #101010; outline-offset: 2px;
 }
-
-/* ============================================================
-   LCD - the one deliberately dark surface (it is a display)
-   ============================================================ */
-.bezel-lcd {
-  background: var(--lcd);
-  box-shadow:
-    inset -1px -1px #fff,
-    inset 1px 1px grey,
-    inset -2px -2px #dfdfdf,
-    inset 2px 2px #0a0a0a;
-  padding: 2px;
-}
-
-.lcd-scanlines {
-  background-image: repeating-linear-gradient(
-    0deg,
-    transparent 0px,
-    transparent 2px,
-    rgba(0, 0, 0, 0.22) 2px,
-    rgba(0, 0, 0, 0.22) 3px
-  );
-}
-
-@keyframes lcd-marquee {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-.lcd-marquee {
-  animation: lcd-marquee 9s linear infinite;
-}
-
-/* ============================================================
-   Taskbar
-   ============================================================ */
-.taskbar {
-  position: fixed;
-  inset-inline: 0;
-  bottom: 0;
-  /* Windows' z-indexes grow with every interaction (windowRegistry counter);
-     the taskbar must always stay on top */
-  z-index: 100000;
-  display: flex;
+.window { box-shadow: var(--key); }
+.window-body p { line-height: 1.48; }
+.window .status-bar-field { line-height: 1.4; padding: 3px 6px; font-size: 11px; }
+dialog::backdrop { background: transparent; }
+.desktop-icon { display: inline-block; object-fit: contain; image-rendering: pixelated; }
+.title-bar .desktop-icon { width: 18px; height: 18px; }
+.win-link, .win-link:visited {
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 36px;
-  padding: 3px 4px;
+  justify-content: center;
+  color: #111;
+  text-decoration: none;
   background: var(--silver);
-  box-shadow:
-    inset 0 1px 0 #dfdfdf,
-    inset 0 2px 0 #fff;
-  border-top: 1px solid #fff;
+  box-shadow: var(--key);
+  min-height: 28px;
+  min-width: 78px;
+  padding: 5px 13px;
+  font: 12px/1.25 var(--system-font);
 }
-.taskbar-well {
-  box-shadow:
-    inset -1px -1px #fff,
-    inset 1px 1px grey;
-  padding: 2px 8px;
+.win-link:hover { color: #000; background: #d8d8d8; }
+button.default {
+  box-shadow: var(--key), 0 0 0 1px #171717;
+  font-weight: bold;
+}
+.win-link:active, button.default:not(:disabled):active { box-shadow: var(--bezel); }
+.win-link:focus-visible { outline-offset: -5px; }
+.desktop {
+  width: min(1110px, calc(100% - 72px));
   display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+  flex-direction: column;
+  gap: var(--gap);
+  margin: clamp(26px, 4vh, 54px) auto calc(82px + env(safe-area-inset-bottom));
 }
-/* Track readout in the taskbar matches the player's LCD */
-.taskbar-well-lcd {
-  background: var(--lcd);
-  box-shadow:
-    inset -1px -1px #fff,
-    inset 1px 1px grey,
-    inset 2px 2px 3px rgba(0, 0, 0, 0.7);
+.desktop-intro, .desktop-tools, .personal-windows {
+  display: grid;
+  align-items: start;
+  gap: var(--gap);
+  grid-template-columns: minmax(0,1fr) minmax(0, 43%);
 }
-.taskbar-divider {
-  width: 1px;
-  align-self: stretch;
-  margin: 2px 2px;
-  box-shadow: inset -1px 0 #fff, inset 1px 0 grey;
-}
-
-/* Menu bar (File/Edit style nav) */
+.desktop-intro { grid-template-columns: minmax(0, 1fr) minmax(300px, 31%); }
+.desktop-tools { margin-top: var(--gap); }
+.desktop-tools > section, .personal-windows > section { min-width: 0; }
+/* The Welcome window keeps the original MS Sans Serif sizing and menu. */
 .menu-bar {
   display: flex;
   flex-wrap: wrap;
   padding: 1px 0;
+  font: 12px/1.3 var(--system-font);
 }
-.menu-bar a {
-  padding: 3px 8px;
-  color: #000;
+.menu-bar a, .menu-bar a:visited {
+  padding: 4px 9px;
+  color: black;
   text-decoration: none;
 }
-.menu-bar a:hover,
-.menu-bar a:focus-visible {
+.menu-bar a u { text-decoration: underline; text-underline-offset: 2px; border: none; }
+.menu-bar a:hover, .menu-bar a:focus-visible {
   background: var(--titlebar-navy);
-  color: #fff;
+  color: white;
   outline: none;
 }
-.menu-bar a u {
-  text-decoration: underline;
+.welcome-panel .window-body { margin: 8px 12px 14px; }
+.welcome-panel h1 {
+  font: bold clamp(58px,6.4vw,80px)/1.2 var(--system-font);
+  margin: 0 0 12px;
+  color: #000;
 }
-
-/* Keep transport button icons vertically centered.
-   98.css draws button text via text-shadow with color:#0000 (transparent),
-   which blanks out SVG icons using fill="currentColor". Restore real color
-   on icon-carrying buttons and shift the icon on press instead. */
-button.transport {
-  display: inline-flex;
+.welcome-panel .window-body p {
+  font: 14px/1.55 var(--system-font);
+  margin: 0;
+  text-wrap: pretty;
+}
+.welcome-panel p a { display: inline-block; }
+.welcome-panel p span { display: block; }
+.welcome-panel .status-bar-field:last-child { flex: 0 1 182px; }
+.contact-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.desktop-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 15px 8px;
+  width: 100%;
+  align-self: center;
+}
+.desktop-shortcuts a {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  height: 26px;
-  color: #222;
-  text-shadow: none;
+  flex-direction: column;
+  gap: 7px;
+  padding: 7px 0;
+  text-decoration: none;
+  color: white;
+  text-shadow: 1px 1px #00292d;
+  text-align: center;
+  font: 13px/1.25 var(--system-font);
 }
-button.transport:not(:disabled):active svg {
-  transform: translate(1px, 1px);
+.desktop-shortcuts span { padding: 2px 4px; }
+.desktop-shortcuts a:hover span, .desktop-shortcuts a:focus-visible span {
+  background: var(--titlebar-navy); outline: 1px dotted white;
 }
+.desktop-shortcuts a:focus-visible { outline: none; }
+.desktop-shortcuts img { width: 48px; height: 48px; filter: drop-shadow(2px 3px 0 #00222850); }
+.desktop-shortcuts a:active img { transform: translate(1px,2px); }
 
-/* Latched (toggled-on) button state, like Winamp's PL toggle.
-   Mirrors the 98.css :active pressed bevel; unlayered to win the cascade. */
-button.pl-active {
-  box-shadow:
-    inset -1px -1px #fff,
-    inset 1px 1px #0a0a0a,
-    inset -2px -2px #dfdfdf,
-    inset 2px 2px grey;
-  background: #d6d6d6;
-}
-
-/* Win98 "default button" emphasis ring (this 98.css version lacks .default) */
-button.default {
-  box-shadow:
-    inset -1px -1px #0a0a0a,
-    inset 1px 1px #fff,
-    inset -2px -2px grey,
-    inset 2px 2px #dfdfdf,
-    0 0 0 1px #0a0a0a;
-}
-button.default:not(:disabled):active {
-  box-shadow:
-    inset -1px -1px #fff,
-    inset 1px 1px #0a0a0a,
-    inset -2px -2px #dfdfdf,
-    inset 2px 2px grey,
-    0 0 0 1px #0a0a0a;
-}
-
-/* Playlist rows are <button>s inside the LCD; strip the 98.css button
-   chrome (silver bevel, transparent text) entirely for these.
-   Unlayered so they beat the 98.css reset. */
-button.lcd-row {
-  background: transparent;
+/* Media files are opened from preview tiles so playing a clip never resizes the desktop. */
+.media-panel .window-body { margin: 10px; }
+.media-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
+.band-panel .media-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.media-item { min-width: 0; }
+.media-item button.preview-button,
+.media-item button.preview-button:not(:disabled):active {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  background: none;
   box-shadow: none;
-  border: none;
-  min-width: 0;
-  padding: 6px 12px;
+  padding: 0;
+  color: #151515;
+  text-shadow: none;
   text-align: left;
-  color: var(--lcd-text);
-  text-shadow: none;
+  font: 13px/1.4 var(--system-font);
 }
-button.lcd-row:hover {
-  color: #fff;
+.preview-art {
+  display: block;
+  position: relative;
+  background: #181818;
+  padding: 3px;
+  box-shadow: var(--bezel);
 }
-button.lcd-row:not(:disabled):active {
+.preview-art img { width: 100%; aspect-ratio: 1.51; height: auto; object-fit: cover; }
+#sensor .preview-art img { object-position: 50% 42%; }
+#subaru .preview-art img { object-position: 50% 46%; }
+#band-photo-2 .preview-art img { object-position: 50% 32%; }
+.clip-time {
+  position: absolute; bottom: 8px; left: 8px;
+  display: flex; align-items: center; gap: 4px;
+  padding: 3px 6px;
+  font: 12px/1.25 var(--system-font);
+  font-variant-numeric: tabular-nums;
+  color: white;
+  background: #0b0d13df;
+}
+.preview-title { align-self: center; text-align: center; padding: 2px 4px; }
+.preview-button:hover .preview-title, .preview-button:focus-visible .preview-title { background: var(--titlebar-navy); color: white; }
+.preview-button:hover .clip-time { background: var(--titlebar-navy); }
+.media-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
   background: transparent;
-  box-shadow: none;
+  width: min(94vw, 880px);
+  max-height: 96dvh;
+  overflow: auto;
+  box-shadow: 4px 4px 0 #0007;
 }
-button.lcd-row-current,
-button.lcd-row-current:hover {
-  color: var(--amber);
-}
+.media-dialog .title-bar { padding: 4px 4px 4px 9px; font-size: 14px; }
+.media-dialog .title-bar-text { margin-right: 6px; }
+.media-dialog .title-bar-controls button { min-width: 34px; min-height: 34px; }
+.media-dialog .title-bar-controls button:focus-visible { outline: 2px dotted black; outline-offset: -5px; }
+.media-dialog .window-body { margin: 9px; }
+.media-dialog video, .media-dialog img { width: 100%; height: auto; display: block; object-fit: contain; max-height: 68dvh; background: #090909; }
+.media-dialog .window-body p { font: 13px/1.5 var(--system-font); margin: 12px 5px 4px; }
+.band-panel .window-body > p, .about-panel p { font: 14px/1.55 var(--system-font); margin: 0 0 12px; }
+.band-panel .preview-art img { aspect-ratio: 1.88; }
+.about-panel .window-body { margin: 17px; }
 
-/* Draggable window title bars (fine pointers only; drag logic in WindowFrame) */
-@media (pointer: fine) {
-  .window > .title-bar {
-    cursor: move;
-    touch-action: none;
-  }
+/* The taskbar stays above dragged windows but below native dialogs. */
+.taskbar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--silver);
+  box-shadow: inset 0 1px 0 #dfdfdf, inset 0 2px 0 #fff;
+  border-top: 1px solid #fff;
 }
-
-/* Focus feedback: blink the title bar when a window is raised via the menu */
+.taskbar-divider { width: 1px; align-self: stretch; margin: 0 4px; background: grey; box-shadow: 1px 0 white; }
+@media (pointer: fine) and (min-width: 720px) {
+  .window-slot > .window > .title-bar { cursor: move; touch-action: none; }
+  .window-slot[data-collapsed="true"] > .window > .title-bar { cursor: pointer; }
+}
 @keyframes title-bar-flash {
-  0%, 40%, 80% { filter: brightness(1.45); }
-  20%, 60%, 100% { filter: none; }
+  0%, 55% { filter: brightness(1.45); }
+  30%, 100% { filter: none; }
 }
-.title-bar-flash {
-  animation: title-bar-flash 0.6s steps(1) 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .title-bar-flash { animation: none; }
-}
-
+.title-bar-flash { animation: title-bar-flash .48s steps(1) 1; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .lcd-marquee { animation: none; }
+  .title-bar-flash { animation: none; }
+}
+@media (min-width: 801px) and (max-height: 760px) {
+  :root { --gap: 18px; }
+  .desktop { margin-top: 18px; }
+  /* Keep the next title bar clear of the taskbar on a short desktop. */
+  .desktop > header { min-height: calc(100svh - 76px); }
+  .welcome-panel .window-body { margin-block: 6px 10px; }
+}
+@media (max-width: 980px) {
+  .desktop { width: calc(100% - 36px); }
+  .desktop-intro { grid-template-columns: minmax(0,1fr) 270px; }
+  .desktop-shortcuts { gap: 15px 5px; }
+  .desktop-shortcuts a { font-size: 13px; }
+  .desktop-shortcuts img { height: 48px; width: 48px; }
+  .desktop-tools { grid-template-columns: minmax(0,1fr) minmax(0, 45%); }
+  .personal-windows { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 800px) {
+  .desktop { width: min(680px,calc(100% - 30px)); margin-top: 18px; }
+  .desktop-intro, .desktop-tools, .personal-windows { grid-template-columns: minmax(0,1fr); }
+  .desktop-shortcuts { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 6px 2px; }
+  .desktop-shortcuts a { padding: 2px 0; gap: 4px; }
+  .desktop-shortcuts img { width: 40px; height: 40px; }
+  .media-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .win-link { min-height: 41px; }
+}
+@media (max-width: 570px) {
+  :root { --gap: 16px; }
+  .desktop { width: calc(100% - 24px); margin-top: 13px; }
+  .desktop-shortcuts { grid-template-columns: repeat(3,minmax(0,1fr)); row-gap: 11px; }
+  .desktop-shortcuts img { width: 40px; height: 40px; }
+  .welcome-panel .window-body { margin: 11px; }
+  .welcome-panel h1 { font-size: min(13.4vw,58px); margin-bottom: 9px; }
+  .welcome-panel .window-body p { line-height: 1.48; }
+  .contact-links { gap: 6px; margin-top: 13px; }
+  .win-link { padding: 7px 11px; min-width: 0; }
+  .contact-links .win-link { flex: 1 0 auto; padding-inline: 6px; font-size: 13px; }
+  .about-panel .window-body { margin: 14px; }
+  .media-panel .window-body { margin: 10px; }
+  .media-grid { gap: 12px 9px; }
+  .media-item button.preview-button { font-size: 14px; }
+  .preview-art img, .band-panel .preview-art img { aspect-ratio: 1.25; }
+  .welcome-panel .status-bar-field:last-child { flex-basis: 132px; }
+  .menu-bar { justify-content: space-evenly; }
+  .menu-bar a, .menu-bar a:visited { padding: 9px 4px; }
+}
+@media (pointer: coarse) {
+  .win-link { min-height: 41px; }
+  .menu-bar a { min-height: 36px; display: flex; align-items: center; }
 }

@@ -9,10 +9,17 @@ Built with Next.js (App Router), TypeScript, Tailwind v4, and
 
 ## Highlights
 
-- **MAXAMP** - Winamp-style player with an LCD readout, live spectrum
-  analyzer (Web Audio API), seek/transport/volume, and a playlist window that
-  loads tracks into the deck.
-- **brain.exe** - my real MRI scans played back as looping flipbooks.
+- **MaxAmp** uses a silver faceplate, blue spectrum display and a docked
+  playlist. Find, sorting, shuffle and repeat work with the same audio
+  transport as the taskbar. Bitrate and sample rate come from the published
+  audio files. No track downloads until the first play.
+- **My Actual Brain.exe** shows three silent MRI loops. They pause off screen.
+  Reduced motion starts on stills and leaves playback up to the visitor.
+- **Projects** uses a single silver details list. Select the Name or Type
+  heading to sort, and select it again to restore the original order.
+- **Galleries** use posters. The media dialogs load
+  full-size files on demand. Edit gallery descriptions, sources and WebVTT
+  sound cues in `app/data/media.ts` and `public/previews/`.
 - **brainvol.exe** - the headline act: the 176 sagittal MRI slices fused back
   into a true 3D volume and raymarched live on the GPU in raw WebGL2 (no
   three.js). Rotate it, see through the skull by lowering opacity, slice it
@@ -40,10 +47,15 @@ multiplies each sample by the mask. The full algorithm walkthrough lives in
 
 ## Development
 
+Use Node 22.18 or later for the TypeScript imports in the test scripts.
+
 ```bash
+npm ci
 npm run dev     # dev server on :3000
 npm run lint
+npm test
 npm run build   # must pass before shipping
+npm run check:export
 ```
 
 Content pipelines (masters in `assets/`, gitignored; web derivatives in
@@ -51,7 +63,10 @@ Content pipelines (masters in `assets/`, gitignored; web derivatives in
 
 ```bash
 scripts/process-assets.sh              # audio/image/video conversion
-node scripts/generate-brain-data.mjs   # brain scan frames -> flipbook data
+node scripts/build-desktop-icons.mjs   # 24px desktop glyphs and favicon
+node scripts/generate-brain-data.mjs   # brain scan frame index
+node scripts/generate-brain-loops.mjs  # silent MP4 loops and stills (ffmpeg)
+bash scripts/prepare-previews.sh       # posters and compatible videos (ffmpeg)
 node scripts/build-brain-volume.mjs    # brain2 slices -> 3D volume + brain mask
 ```
 

@@ -2,11 +2,14 @@
   "name": "portfolio",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test scripts/player.test.mjs",
+    "check:export": "node scripts/check-export.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

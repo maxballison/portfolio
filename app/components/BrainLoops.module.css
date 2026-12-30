@@ -1,0 +1,91 @@
+.window > :global(.window-body) {
+  margin: 14px;
+}
+
+.strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(4px, 1vw, 9px);
+}
+
+.bay {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  background: #050505;
+  box-shadow: inset -1px -1px #fff, inset 1px 1px gray,
+              inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+
+.bay video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.1;
+  max-height: 172px;
+  object-fit: contain;
+  background: #050505;
+}
+
+.bay figcaption {
+  padding: 2px 0 4px;
+  color: #d1d2d6;
+  text-align: center;
+  text-transform: uppercase;
+  font: 11px/1.2 "Courier New", monospace;
+  letter-spacing: .08em;
+}
+
+.window .description {
+  margin: 11px 0;
+  color: #151515;
+  font: 14px/1.5 var(--system-font);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 6px 15px;
+  color: #111;
+  text-shadow: none;
+  font: 12px/1.25 var(--system-font);
+}
+
+.actions button:first-child {
+  font-weight: bold;
+}
+
+.actions button:active {
+  color: #111;
+  text-shadow: none;
+}
+
+@media (max-width: 480px) {
+  .window > :global(.window-body) {
+    margin: 9px;
+  }
+
+  .bay figcaption {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+
+  .actions button {
+    min-height: 42px;
+    padding-inline: 7px;
+    gap: 4px;
+    font-size: 12px;
+  }
+}

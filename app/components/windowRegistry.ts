@@ -1,32 +1,45 @@
-// Shared window z-order management. Windows register their DOM node under an
-// id; focusWindow raises one to the top and flashes its title bar.
+import type { MouseEvent } from "react";
 
-const registry = new Map<string, HTMLDivElement>();
+// The window owns its collapsed state and position. Both menu actions and
+// browser history use the same restore path, including deep links into a panel.
+type Reveal = (target: string) => void;
+const registry = new Map<string, Reveal>();
 let zCounter = 10;
 
-/** Next z-index for a window being raised. */
 export function nextZ(): number {
   return ++zCounter;
 }
 
-/** Register a window element. Returns an unregister cleanup. */
-export function registerWindow(id: string, el: HTMLDivElement): () => void {
-  registry.set(id, el);
-  return () => {
-    if (registry.get(id) === el) registry.delete(id);
-  };
+function followHash() {
+  const id = window.location.hash.slice(1);
+  registry.get(id)?.(id);
 }
 
-/** Raise a window above everything else and flash its title bar. */
-export function focusWindow(id: string): void {
-  const el = registry.get(id);
-  if (!el) return;
-  el.style.zIndex = String(nextZ());
-  const titleBar = el.querySelector(".title-bar");
-  if (titleBar) {
-    titleBar.classList.remove("title-bar-flash");
-    // Restart the animation if it was already flashing
-    void (titleBar as HTMLElement).offsetWidth;
-    titleBar.classList.add("title-bar-flash");
-  }
+// A second click on the same fragment won't fire hashchange. Restore it
+// explicitly and stop the browser moving focus back to the unfocusable section.
+export function revisitWindow(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  if (!event.currentTarget.hash || window.location.hash !== event.currentTarget.hash) return;
+  event.preventDefault();
+  followHash();
+}
+
+export function registerWindow(id: string, fragments: readonly string[], reveal: Reveal) {
+  const keys = [id, ...fragments];
+  if (id === "welcome") keys.push("top");
+  if (id === "player") keys.push("player-anchor");
+
+  if (!registry.size) window.addEventListener("hashchange", followHash);
+  for (const key of keys) registry.set(key, reveal);
+
+  // An initially minimized window may not have rendered the hash target yet.
+  const target = window.location.hash.slice(1);
+  if (keys.includes(target)) reveal(target);
+
+  return () => {
+    for (const key of keys) {
+      if (registry.get(key) === reveal) registry.delete(key);
+    }
+    if (!registry.size) window.removeEventListener("hashchange", followHash);
+  };
 }

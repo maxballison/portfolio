@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored, minified HLS player. Keep our own scripts in the lint run.
+    "public/6months/hls.js",
   ]),
 ]);
 

@@ -1,61 +1,72 @@
 "use client";
 
 import Image from "next/image";
+import { useId, useRef, useState, type SyntheticEvent } from "react";
+import { PlayIcon } from "@phosphor-icons/react";
 import { usePlayer } from "@/app/components/player/PlayerProvider";
 import { asset } from "@/app/lib/asset";
+import type { MediaItem } from "@/app/data/media";
 
-export type MediaItem =
-  | { kind: "image"; src: string; alt: string }
-  | { kind: "video"; src: string; alt: string };
-
-function filename(src: string): string {
-  return src.split("/").pop() ?? src;
-}
-
-/**
- * Grid of images and videos, each with its filename printed underneath.
- * Playing a video pauses the background music and any other playing video.
- */
-export function MediaGrid({ items }: { items: MediaItem[] }) {
+/** Keep offscreen movies out of the network queue until someone opens a clip. */
+function MediaPreview({ item }: { item: MediaItem }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const { pause } = usePlayer();
+  const id = useId();
 
-  const onVideoPlay = (e: React.SyntheticEvent<HTMLVideoElement>) => {
+  function startVideo(e: SyntheticEvent<HTMLVideoElement>) {
     pause();
-    document.querySelectorAll("video").forEach((v) => {
-      if (v !== e.currentTarget) v.pause();
-    });
-  };
+    for (const video of document.querySelectorAll<HTMLVideoElement>("video:not([data-scan])")) {
+      if (video !== e.currentTarget) video.pause();
+    }
+  }
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      {items.map((item) => (
-        <figure key={item.src} className="m-0 min-w-0">
-          <div className="sunken-panel bg-black p-1">
-            {item.kind === "video" ? (
-              <video
-                src={asset(item.src)}
-                controls
-                preload="metadata"
-                playsInline
-                onPlay={onVideoPlay}
-                className="block h-auto w-full"
-                aria-label={item.alt}
-              />
-            ) : (
-              <Image
-                src={asset(item.src)}
-                alt={item.alt}
-                width={800}
-                height={600}
-                className="block h-auto w-full"
-              />
-            )}
+    <div id={item.id} className="media-item" tabIndex={-1}>
+      <button className="preview-button" type="button" aria-haspopup="dialog"
+        onClick={() => {
+          dialog.current?.showModal();
+          setOpen(true);
+        }}>
+        <span className="preview-art">
+          <Image src={asset(item.thumbnail)} alt="" width={540} height={340}
+            loading={item.id === "chippy" ? "eager" : "lazy"} />
+          {item.kind === "video" && (
+            <span className="clip-time">
+              <PlayIcon weight="fill" size={13} aria-hidden="true" />
+              <span className="sr-only">Watch </span>{item.duration}
+            </span>
+          )}
+        </span>
+        <span className="preview-title">{item.title}</span>
+      </button>
+      <dialog className="media-dialog" ref={dialog} aria-labelledby={id} onClose={() => setOpen(false)}
+        onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+        <div className="window">
+          <div className="title-bar">
+            <div className="title-bar-text" id={id}>{item.title}</div>
+            <div className="title-bar-controls">
+              <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} />
+            </div>
           </div>
-          <figcaption className="pt-1 text-center text-[11px]">
-            {filename(item.src)}
-          </figcaption>
-        </figure>
-      ))}
+          <div className="window-body">
+            {open && (item.kind === "video" ? (
+              <video controls playsInline autoPlay poster={asset(item.thumbnail)}
+                src={asset(item.src)} onPlay={startVideo} aria-label={item.title}>
+                <track kind="captions" label="English sound cues" srcLang="en"
+                  src={asset(item.captions)} />
+              </video>
+            ) : (
+              <Image src={asset(item.src)} alt={item.description} width={1200} height={900} />
+            ))}
+            <p>{item.description}</p>
+          </div>
+        </div>
+      </dialog>
     </div>
   );
+}
+
+export function MediaGrid({ items }: { items: MediaItem[] }) {
+  return <div className="media-grid">{items.map(item => <MediaPreview item={item} key={item.id} />)}</div>;
 }
