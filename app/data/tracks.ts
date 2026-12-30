@@ -7,6 +7,10 @@ export type Track = {
   src: string;
   /** Display duration, shown before metadata loads. */
   durationLabel: string;
+  /** Rounded average bitrate and sampling rate, measured on the published file. */
+  kbps: number;
+  khz: number;
+  channels: number;
 };
 
 export const tracks: Track[] = [
@@ -15,71 +19,83 @@ export const tracks: Track[] = [
     title: "Shooting Simulator (game soundtrack)",
     src: "/audio/shootingspree.m4a",
     durationLabel: "1:57",
+    kbps: 189, khz: 48, channels: 2,
   },
   {
     id: "please-do-not-lean",
     title: "Please Do Not Lean",
     src: "/audio/please-do-not-lean.m4a",
     durationLabel: "1:20",
+    kbps: 188, khz: 48, channels: 2,
   },
   {
     id: "battle-against-a-cute-child",
     title: "Battle Against a Cute Child",
     src: "/audio/battle-against-a-cute-child.m4a",
     durationLabel: "1:24",
+    kbps: 195, khz: 48, channels: 2,
   },
   {
     id: "roland-and-marianne",
     title: "Roland and Marianne in the Ballroom (collab with a friend)",
     src: "/audio/roland-and-marianne.m4a",
     durationLabel: "2:52",
+    kbps: 124, khz: 48, channels: 2,
   },
   {
     id: "nothing-farm",
     title: "Nothing Farm",
     src: "/audio/nothing-farm.m4a",
     durationLabel: "1:22",
+    kbps: 188, khz: 48, channels: 2,
   },
   {
     id: "zar",
     title: "Zar (game soundtrack)",
     src: "/audio/zar.m4a",
     durationLabel: "2:14",
+    kbps: 190, khz: 44.1, channels: 2,
   },
   {
     id: "i-3d-printed-this-horn",
     title: "I 3D Printed This Horn",
     src: "/audio/i-3d-printed-this-horn.mp3",
     durationLabel: "1:18",
+    kbps: 128, khz: 48, channels: 2,
   },
   {
     id: "constellations",
     title: "Constellations (ambient)",
     src: "/audio/constellations.m4a",
     durationLabel: "7:12",
+    kbps: 126, khz: 48, channels: 2,
   },
   {
     id: "beatbattle",
     title: "Beat Battle (all sounds made from a default piano)",
     src: "/audio/beatbattle.m4a",
     durationLabel: "1:51",
+    kbps: 194, khz: 44.1, channels: 2,
   },
   {
     id: "crazybass",
     title: "Crazy Bass",
     src: "/audio/crazybass.m4a",
     durationLabel: "1:09",
+    kbps: 189, khz: 48, channels: 2,
   },
   {
     id: "playing-with-the-buchla",
     title: "Playing With the Buchla",
     src: "/audio/playing-with-the-buchla.m4a",
     durationLabel: "1:16",
+    kbps: 180, khz: 48, channels: 2,
   },
   {
     id: "underscore",
     title: "Underscore",
     src: "/audio/underscore.m4a",
     durationLabel: "1:14",
+    kbps: 149, khz: 48, channels: 2,
   },
 ];

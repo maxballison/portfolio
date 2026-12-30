@@ -374,9 +374,10 @@ function cross(a: number[], b: number[]): number[] {
 export async function loadVolume(
   manifest: VolumeManifest,
   url: string,
+  signal: AbortSignal,
   onProgress?: (frac: number) => void
 ): Promise<Uint8Array> {
-  const res = await fetch(url);
+  const res = await fetch(url, { signal });
   if (!res.ok || !res.body) throw new Error(`atlas fetch failed: ${res.status}`);
   const total = Number(res.headers.get("Content-Length")) || 0;
   const reader = res.body.getReader();
@@ -389,7 +390,8 @@ export async function loadVolume(
     loaded += value.length;
     if (total > 0) onProgress?.(Math.min(loaded / total, 1));
   }
-  const blob = new Blob(chunks as BlobPart[]);
+  signal.throwIfAborted();
+  const blob = new Blob(chunks as BlobPart[], { type: "image/png" });
   const bitmap = await createImageBitmap(blob);
 
   const { width: W, height: H, depth: D, cols } = manifest;
@@ -397,8 +399,12 @@ export async function loadVolume(
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  ctx.drawImage(bitmap, 0, 0);
-  bitmap.close();
+  try {
+    signal.throwIfAborted();
+    ctx.drawImage(bitmap, 0, 0);
+  } finally {
+    bitmap.close();
+  }
   const atlas = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const atlasW = canvas.width;
 

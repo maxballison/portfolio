@@ -8,6 +8,8 @@ const raw = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const basePath = raw.replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
+  // Keep the local development badge off the desktop's taskbar controls.
+  devIndicators: false,
   // Static HTML export: GitHub Pages serves files, it does not run a server.
   output: "export",
   basePath: basePath || undefined,

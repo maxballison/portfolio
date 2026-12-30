@@ -9,13 +9,14 @@ import { AboutSection } from "@/app/components/sections/AboutSection";
 export default function Home() {
   return (
     <PlayerProvider>
-      {/* pb clears the fixed taskbar */}
-      <main className="flex-1 pb-14">
+      <main className="desktop">
         <Hero />
-        <ProjectsSection />
-        <AboutSection />
-        <BandSection />
         <MusicTechSection />
+        <ProjectsSection />
+        <div className="personal-windows">
+          <AboutSection />
+          <BandSection />
+        </div>
       </main>
       <Taskbar />
     </PlayerProvider>

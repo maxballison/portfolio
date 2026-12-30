@@ -1,0 +1,99 @@
+.slot {
+  min-width: 0;
+}
+
+.slot .bar {
+  position: relative;
+  gap: 6px;
+  padding: 2px 2px 2px 4px;
+  user-select: none;
+}
+
+.slot .heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: bold 12px/1.25 var(--system-font);
+  color: white;
+  scroll-margin-top: 1.75rem;
+}
+
+.heading > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.bar .controls {
+  gap: 2px;
+}
+
+.bar .controls button[aria-label] {
+  min-width: 25px;
+  min-height: 24px;
+  cursor: pointer;
+  background-position: center;
+}
+
+.bar .controls button[aria-label="Minimize"] {
+  background-position: center bottom 6px;
+}
+
+.bar .controls button[aria-label="Restore"] {
+  background-position: 7px center;
+  padding: 0 10px 0 24px;
+  font-size: 12px;
+}
+
+.slot[data-collapsed="true"] .bar {
+  cursor: pointer;
+}
+
+/* Extend the restore button's hit target over the whole collapsed title,
+   without adding another tab stop or interfering with Help and Close. */
+.bar .controls button[aria-label="Restore"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.bar .controls button[aria-label="Help"],
+.bar .controls button[aria-label="Close"] {
+  position: relative;
+  z-index: 1;
+}
+
+.bar .controls button:focus-visible {
+  outline: 2px dotted #000;
+  outline-offset: -4px;
+}
+
+.bar .heading:focus-visible {
+  outline: 1px dotted white;
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse), (max-width: 719px) {
+  .slot .bar {
+    cursor: default;
+    touch-action: auto;
+  }
+
+  .bar .controls button[aria-label] {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .bar .controls button[aria-label="Minimize"] {
+    background-position: center bottom 10px;
+  }
+}

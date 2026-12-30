@@ -2,109 +2,103 @@
 
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "motion/react";
+import { tracks } from "@/app/data/tracks";
 import { usePlayer } from "./PlayerProvider";
+import styles from "./MaxAmp.module.css";
 
-/**
- * Classic segmented spectrum analyzer drawn on canvas.
- * Reads the shared AnalyserNode; when idle or reduced-motion, renders a dim
- * static baseline instead of animating.
- */
-export function Spectrum({
-  bars = 19,
-  className,
-}: {
-  bars?: number;
-  className?: string;
-}) {
+// Idle previews, measured from public/audio at 8 kHz mono. Each hex digit is
+// the RMS of 1/32 of the song, scaled to that song's loudest slice (0–15).
+const previews: Record<string, string> = {
+  "battle-against-a-cute-child": "99badeeefeefe76669999eeeffeeed99",
+  beatbattle: "3457899bbb8bca377efed89cccdceb43",
+  constellations: "35558e8867c6763434733a877afb99b8",
+  crazybass: "ffffffffeeeeeeeeeeeeeeeeeeefeeee",
+  "i-3d-printed-this-horn": "01229a989a987798bb89bbfacab26300",
+  "nothing-farm": "34446cea9be9effdbdc7cdb79b854430",
+  "playing-with-the-buchla": "13111246ceefffeecdfec73200000000",
+  "please-do-not-lean": "55666777888888778776dbedfcaddeeb",
+  "roland-and-marianne": "22433333334333314568ddfedefb5121",
+  shootingspree: "225bcddeedfa77bcfddeeeeeedfdd544",
+  underscore: "666777878789688777778fdcfdcd8768",
+  zar: "6666ddddeeeeffffffeffee87787bab9",
+};
+
+const columns = 32;
+const rows = 11;
+
+export function Spectrum() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { isPlaying, getAnalyser } = usePlayer();
+  const { isPlaying, getAnalyser, trackIndex } = usePlayer();
   const reduceMotion = useReducedMotion();
+  const preview = previews[tracks[trackIndex].id];
+  const analyser = isPlaying && !reduceMotion ? getAnalyser() : null;
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const bins = new Uint8Array(analyser?.frequencyBinCount ?? 0);
+    // Keep narrow bins for bass, widening towards the high frequencies.
+    const edges = Array.from({ length: columns + 1 }, (_, i) =>
+      Math.floor(i + (bins.length * 0.8 - columns) * (i / columns) ** 2)
+    );
+    const levels = Array.from({ length: columns }, (_, i) =>
+      parseInt(preview?.[i] ?? "0", 16)
+    );
+    let frame = 0;
+    let lastDraw = 0;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cssW = canvas.clientWidth;
-    const cssH = canvas.clientHeight;
-    canvas.width = cssW * dpr;
-    canvas.height = cssH * dpr;
-    ctx.scale(dpr, dpr);
+    function tick(now: number) {
+      if (!analyser) return;
+      frame = requestAnimationFrame(tick);
+      if (now - lastDraw < 32) return;
+      lastDraw = now;
+      analyser.getByteFrequencyData(bins);
+      for (let i = 0; i < columns; i++) {
+        let sum = 0;
+        for (let j = edges[i]; j < edges[i + 1]; j++) sum += bins[j];
+        levels[i] = Math.round((sum / (edges[i + 1] - edges[i])) * rows / 255);
+      }
+      draw();
+    }
 
-    const segH = 3; // segment height
-    const segGap = 1;
-    const barGap = 2;
-    const barW = (cssW - barGap * (bars - 1)) / bars;
-    const maxSegs = Math.floor(cssH / (segH + segGap));
-
-    const lo = getComputedStyle(document.documentElement).getPropertyValue("--spec-lo").trim() || "#4fae62";
-    const hi = getComputedStyle(document.documentElement).getPropertyValue("--spec-hi").trim() || "#d9c04a";
-    const dim = getComputedStyle(document.documentElement).getPropertyValue("--lcd-grid").trim() || "#1b2342";
-
-    const drawFrame = (levels: number[]) => {
-      ctx.clearRect(0, 0, cssW, cssH);
-      for (let b = 0; b < bars; b++) {
-        const litSegs = Math.round(levels[b] * maxSegs);
-        for (let s = 0; s < maxSegs; s++) {
-          const y = cssH - (s + 1) * (segH + segGap);
-          if (s < litSegs) {
-            // Bottom segments green, top segments gold
-            ctx.fillStyle = s / maxSegs > 0.65 ? hi : lo;
-          } else {
-            ctx.fillStyle = dim;
-          }
-          ctx.fillRect(b * (barW + barGap), y, barW, segH);
+    const draw = () => {
+      const w = canvas.width / columns;
+      const h = canvas.height / rows;
+      const gap = Math.max(1, Math.round(h / 4));
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let y = 0; y < rows; y++) {
+        const color = y > 7 ? "#f3fcff" : "#c1dbff";
+        for (let x = 0; x < columns; x++) {
+          ctx.fillStyle = levels[x] * rows / (analyser ? rows : 15) > y ? color : "#89b0e33b";
+          ctx.fillRect(Math.round(x * w), Math.round((rows - 1 - y) * h),
+            Math.floor(w) - gap, Math.floor(h) - gap);
         }
       }
     };
 
-    // Static baseline when idle or reduced motion
-    const staticLevels = Array.from({ length: bars }, () => 0);
-
-    if (reduceMotion || !isPlaying) {
-      drawFrame(staticLevels);
-      return;
-    }
-
-    const analyser = getAnalyser();
-    if (!analyser) {
-      drawFrame(staticLevels);
-      return;
-    }
-
-    const data = new Uint8Array(analyser.frequencyBinCount);
-    let raf = 0;
-
-    const loop = () => {
-      analyser.getByteFrequencyData(data);
-      const levels: number[] = [];
-      // Log-ish bucketing: low bins get more resolution, like the original
-      for (let b = 0; b < bars; b++) {
-        const start = Math.floor(Math.pow(b / bars, 1.6) * data.length * 0.7);
-        const end = Math.max(
-          start + 1,
-          Math.floor(Math.pow((b + 1) / bars, 1.6) * data.length * 0.7)
-        );
-        let sum = 0;
-        for (let i = start; i < end; i++) sum += data[i];
-        levels.push(Math.min(1, sum / (end - start) / 200));
-      }
-      drawFrame(levels);
-      raf = requestAnimationFrame(loop);
+    const resize = new ResizeObserver(() => {
+      const scale = Math.min(window.devicePixelRatio, 2);
+      canvas.width = Math.round(canvas.clientWidth * scale);
+      canvas.height = Math.round(canvas.clientHeight * scale);
+      draw();
+    });
+    resize.observe(canvas);
+    const visibility = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      if (analyser && entry.isIntersecting) frame = requestAnimationFrame(tick);
+    });
+    visibility.observe(canvas);
+    return () => {
+      resize.disconnect();
+      visibility.disconnect();
+      cancelAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(loop);
-
-    return () => cancelAnimationFrame(raf);
-  }, [bars, isPlaying, reduceMotion, getAnalyser]);
+  }, [analyser, preview]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className={className}
-      aria-hidden="true"
-      role="presentation"
-    />
+    <div className={styles.meter} aria-hidden="true">
+      <canvas ref={canvasRef} />
+    </div>
   );
 }

@@ -1,0 +1,191 @@
+.holder {
+  position: fixed;
+  z-index: 99998;
+  inset: 0 0 calc(50px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  pointer-events: none;
+  padding: 8px;
+}
+
+.viewer {
+  width: min(100%, 728px);
+  min-width: 0;
+  outline: none;
+  pointer-events: auto;
+}
+
+.scroll {
+  max-height: calc(100dvh - 160px - env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 252px;
+  align-items: start;
+  gap: 14px;
+}
+
+.camera { min-width: 0; }
+
+.camera .viewport {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  width: min(100%, max(256px, calc(100dvh - 295px)));
+  margin: auto;
+  aspect-ratio: 1;
+}
+
+.viewport canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.viewport canvas:active { cursor: grabbing; }
+.viewport canvas:focus-visible { outline: 2px dashed white; outline-offset: -5px; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  color: var(--lcd-text);
+  text-align: center;
+  font: 20px/1.1 var(--font-vt323), monospace;
+}
+
+.overlay img { height: 45%; width: auto; }
+.overlay progress { width: 65%; height: 16px; accent-color: var(--lcd-text); }
+.overlay p { font: 14px/1.3 var(--system-font); color: white; }
+
+.cameraButtons {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.cameraButtons button,
+.overlay button,
+.help form button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-inline: 4px;
+  min-height: 34px;
+  color: #151515;
+  text-shadow: none;
+  font: 14px var(--system-font);
+}
+
+.cameraButtons button { min-width: 0; }
+.cameraButtons button:nth-last-child(-n+2) { grid-column: span 3; }
+.cameraButtons button:disabled { color: #686868; }
+.cameraButtons button:active:not(:disabled) svg { transform: translate(1px, 1px); }
+
+.camera .guide,
+.controls .tip {
+  margin: 8px 0 0;
+  font: 14px/1.4 var(--system-font);
+}
+
+.layout .controls {
+  min-width: 0;
+  padding: 4px 12px 12px;
+  border: 2px groove #eee;
+  font: 14px/1.35 var(--system-font);
+}
+
+.controls legend {
+  padding: 0 5px;
+  font: bold 14px var(--system-font);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+}
+
+.check input[type="checkbox"] + label {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  width: 100%;
+  cursor: pointer;
+  font: inherit;
+}
+
+.check input[type="checkbox"]:checked + label::after {
+  top: calc(50% - 3.5px);
+}
+
+.select {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  margin-bottom: 7px;
+}
+
+.select select {
+  min-width: 0;
+  height: 32px;
+  padding-inline: 7px 24px;
+  font: inherit;
+}
+
+.controls > label, .select label { font: inherit; }
+.controls > label { display: block; margin-top: 8px; }
+.controls input[type="range"] { display: block; height: 28px; margin: 0; }
+.controls .tip { border-top: 1px solid #8b8b8b; padding-top: 10px; }
+
+.layout :is(select, button, input[type="range"]):focus-visible,
+.check input:focus-visible + label, .help button:focus-visible {
+  outline: 2px dotted #000080;
+  outline-offset: 1px;
+}
+
+dialog.help {
+  width: min(calc(100vw - 28px), 490px);
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  border: 0;
+  margin: auto;
+  background: var(--silver);
+  overscroll-behavior: contain;
+  color: #111;
+  box-shadow: 4px 4px 0 #0007;
+}
+
+.help :global(.title-bar) { cursor: default; touch-action: auto; }
+.help button[aria-label="Close"] { min-width: 32px; min-height: 32px; background-position: center; }
+.help p { margin: 12px 8px; font: 15px/1.45 var(--system-font); }
+.help form { display: flex; justify-content: flex-end; margin: 8px; }
+
+@media (max-width: 660px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .camera .viewport { width: min(100%, 44dvh); }
+  .cameraButtons { gap: 4px; }
+  .cameraButtons button, .select select, .help form button { min-height: 40px; }
+  .check input[type="checkbox"] + label { min-height: 42px; }
+  .select select { font-size: 16px; }
+  .controls input[type="range"] { height: 40px; }
+}
+
+@media (max-height: 500px) {
+  .camera .viewport { width: min(100%, max(208px, 48dvh)); }
+}
